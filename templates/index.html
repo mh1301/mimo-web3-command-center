@@ -160,13 +160,21 @@ tr:hover td{background:rgba(0,212,255,.02)}
   <div class="panel" id="panel-yield">
     <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
       <button class="btn btn-primary" onclick="loadYield('top')">Top Yields</button>
-      <button class="btn" onclick="loadYield('stablecoin')">Stablecoin Yields</button>
+      <button class="btn" onclick="loadYield('stablecoin')">Stablecoin</button>
+      <button class="btn" onclick="loadYield('eth')">Ethereum</button>
+      <button class="btn" onclick="loadYield('bsc')">BSC</button>
+      <button class="btn" onclick="loadYield('arbitrum')">Arbitrum</button>
+      <button class="btn" onclick="loadYield('base')">Base</button>
+      <button class="btn" onclick="loadYield('polygon')">Polygon</button>
+      <button class="btn" onclick="loadYield('optimism')">Optimism</button>
+      <button class="btn" onclick="loadYield('avalanche')">Avalanche</button>
+      <button class="btn" onclick="loadYield('solana')">Solana</button>
     </div>
     <div class="grid-3" id="yieldMetrics"></div>
     <div class="card" style="margin-top:12px">
       <h3>Yield Opportunities (DeFiLlama + Merkl)</h3>
       <div class="scroll"><table><thead><tr>
-        <th>Source</th><th>Protocol</th><th>Chain</th><th>Asset</th><th>APY</th><th>TVL</th><th>Risk</th>
+        <th>Source</th><th>Protocol</th><th>Chain</th><th>Asset</th><th>APY</th><th>TVL</th><th>Risk</th><th>Link</th>
       </tr></thead><tbody id="yieldTable"></tbody></table></div>
     </div>
   </div>
@@ -229,9 +237,17 @@ tr:hover td{background:rgba(0,212,255,.02)}
       <button class="btn btn-primary" onclick="doSearch()">Search</button>
     </div>
     <div class="grid-3" id="searchMetrics"></div>
+    <!-- Token Holdings (DeBank-like) -->
+    <div class="card" style="margin-top:12px">
+      <h3>Token Holdings</h3>
+      <div class="scroll"><table><thead><tr>
+        <th>Token</th><th>Chain</th><th>Balance</th><th>Price</th><th>Value</th><th>24h</th>
+      </tr></thead><tbody id="searchTokenTable"></tbody></table></div>
+    </div>
+    
     <div class="grid-2" style="margin-top:12px">
       <div class="card">
-        <h3>Balances (All Chains)</h3>
+        <h3>Native Balances (All Chains)</h3>
         <div class="scroll"><table><thead><tr>
           <th>Chain</th><th>Balance</th><th>USD</th>
         </tr></thead><tbody id="searchBalTable"></tbody></table></div>
@@ -346,7 +362,11 @@ async function loadGas(){
 async function loadYield(mode){
   showLoading('Scanning yield opportunities from DeFiLlama + Merkl...');
   try{
-    const body=mode==='stablecoin'?{mode:'stablecoin',limit:30}:{mode:'top',min_tvl:500000,min_apy:5,limit:30};
+    let body;
+    if(mode==='stablecoin') body={mode:'stablecoin',limit:50};
+    else if(['eth','bsc','arbitrum','base','polygon','optimism','avalanche','solana'].includes(mode)){
+      body={mode:'top',min_tvl:100000,min_apy:1,chains:[mode==='eth'?'Ethereum':mode==='bsc'?'BSC':mode==='arbitrum'?'Arbitrum':mode==='base'?'Base':mode==='polygon'?'Polygon':mode==='optimism'?'Optimism':mode==='avalanche'?'Avalanche':mode==='solana'?'Solana':''],limit:50};
+    } else body={mode:'top',min_tvl:500000,min_apy:5,limit:30};
     const resp=await fetch(API+'/api/yield',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const json=await resp.json();
     
@@ -369,6 +389,7 @@ async function loadYield(mode){
         <td style="color:var(--success);font-weight:700">${o.apy?.toFixed(2)}%</td>
         <td>${fmt(o.tvl_usd||0)}</td>
         <td><span class="badge ${risk}">${o.il_risk||'?'}</span></td>
+        <td>${o.link?'<a href="'+o.link+'" target="_blank" style="color:var(--accent)">View</a>':'—'}</td>
       </tr>`;
     });
     hideLoading();
@@ -528,6 +549,31 @@ async function doSearch(){
       </tr>`;
     });
     if(!atb.innerHTML) atb.innerHTML='<tr><td colspan="5" style="color:var(--text-dim)">No recent transactions found</td></tr>';
+    
+    // Token holdings (DeBank-like)
+    const ttb=document.getElementById('searchTokenTable');
+    ttb.innerHTML='';
+    const tk=json.tokens||{};
+    (tk.tokens||[]).forEach(t=>{
+      if(t.balance>0.0001){
+        const cls=t.change_24h>=0?'color:var(--success)':'color:var(--accent3)';
+        ttb.innerHTML+=`<tr>
+          <td><strong>${t.symbol}</strong> <span style="color:var(--text-dim)">${t.name?.substring(0,20)}</span></td>
+          <td>${t.chain}</td>
+          <td class="mono">${t.balance<0.001?'<0.001':t.balance.toFixed(4)}</td>
+          <td>${t.price?'$'+t.price.toFixed(2):'—'}</td>
+          <td style="color:var(--success)">${t.value_usd?fmt(t.value_usd):'—'}</td>
+          <td style="${cls}">${t.change_24h?fmtPct(t.change_24h):'—'}</td>
+        </tr>`;
+      }
+    });
+    if(!ttb.innerHTML) ttb.innerHTML='<tr><td colspan="6" style="color:var(--text-dim)">No token holdings found</td></tr>';
+    
+    // Update metrics with token total
+    const tkTotal=tk.total_value_usd||0;
+    if(tkTotal>0){
+      mg.innerHTML+=`<div class="metric"><div class="label">Token Holdings</div><div class="value">${fmt(tkTotal)}</div><div class="sub">${tk.total_tokens||0} tokens</div></div>`;
+    }
     
     hideLoading();
   }catch(e){showError('Search failed: '+e.message)}

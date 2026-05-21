@@ -17,6 +17,7 @@ from src.agents.yield_agent import YieldAgent
 from src.agents.price_agent import PriceAgent
 from src.agents.activity_agent import ActivityAgent
 from src.agents.pnl_agent import PnLAgent
+from src.agents.token_agent import TokenAgent
 
 kernel = AgentKernel()
 llm = LLMClient()
@@ -48,6 +49,7 @@ async def lifespan(app: FastAPI):
     kernel.register("price", PriceAgent(coingecko, llm))
     kernel.register("activity", ActivityAgent(alchemy, llm))
     kernel.register("pnl", PnLAgent(alchemy, coingecko, llm))
+    kernel.register("token", TokenAgent(alchemy, coingecko, llm))
     await kernel.start_all()
     print("[boot] All 6 agents running")
     yield
@@ -163,11 +165,15 @@ async def search_endpoint(request: Request):
     # Get PnL
     pnl_result = await kernel.dispatch("pnl", {"address": address})
     
+    # Get token holdings (DeBank-like)
+    token_result = await kernel.dispatch("token", {"address": address})
+    
     return {
         "address": address,
         "wallet": wallet_result,
         "activity": activity_result,
         "pnl": pnl_result,
+        "tokens": token_result,
     }
 
 if __name__ == "__main__":

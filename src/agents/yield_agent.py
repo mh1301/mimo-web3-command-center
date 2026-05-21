@@ -29,6 +29,8 @@ class YieldAgent(BaseAgent):
         all_opportunities = []
         
         for pool in defillama_pools:
+            pool_id = pool.get("pool_id", "")
+            link = f"https://defillama.com/yields/pool/{pool_id}" if pool_id else ""
             all_opportunities.append({
                 "source": "DeFiLlama",
                 "protocol": pool["protocol"],
@@ -39,6 +41,7 @@ class YieldAgent(BaseAgent):
                 "il_risk": pool["il_risk"],
                 "stablecoin": pool["stablecoin"],
                 "prediction": pool["prediction"],
+                "link": link,
             })
         
         for opp in merkl_opps:

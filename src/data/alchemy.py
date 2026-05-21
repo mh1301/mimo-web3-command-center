@@ -132,5 +132,76 @@ class AlchemyClient:
         except Exception as e:
             return []
 
+
+    def get_token_metadata(self, chain: str, contract: str) -> dict:
+        """Get ERC-20 token metadata (name, symbol, decimals)."""
+        result = self._rpc(chain, "alchemy_getTokenMetadata", [contract])
+        if isinstance(result, dict) and "decimals" in result:
+            return {
+                "name": result.get("name") or "Unknown",
+                "symbol": result.get("symbol") or "???",
+                "decimals": result.get("decimals") or 18,
+                "logo": result.get("logo") or "",
+            }
+        return {"name": "Unknown", "symbol": "???", "decimals": 18, "logo": ""}
+
+    def get_token_balances_with_metadata(self, chain: str, address: str) -> list:
+        """Get ERC-20 token balances with metadata."""
+        info = CHAINS.get(chain)
+        if not info:
+            return []
+        payload = {
+            "jsonrpc": "2.0", "id": 1,
+            "method": "alchemy_getTokenBalances",
+            "params": [address, "erc20"]
+        }
+        
+        # Known token metadata (avoid per-token RPC)
+        KNOWN_TOKENS = {
+            "0xdac17f958d2ee523a2206206994597c13d831ec7": {"name":"Tether","symbol":"USDT","decimals":6},
+            "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {"name":"USD Coin","symbol":"USDC","decimals":6},
+            "0x6b175474e89094c44da98b954eedeac495271d0f": {"name":"Dai","symbol":"DAI","decimals":18},
+            "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599": {"name":"Wrapped Bitcoin","symbol":"WBTC","decimals":8},
+            "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": {"name":"Wrapped Ether","symbol":"WETH","decimals":18},
+            "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9": {"name":"Aave","symbol":"AAVE","decimals":18},
+            "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984": {"name":"Uniswap","symbol":"UNI","decimals":18},
+            "0x514910771af9ca656af840dff83e8264ecf986ca": {"name":"Chainlink","symbol":"LINK","decimals":18},
+            "0xae78736cd615f374d3085123a210448e74fc6393": {"name":"Rocket Pool ETH","symbol":"rETH","decimals":18},
+            "0x7d1afa7b718fb893db30a3abc0cfc608aacfebb0": {"name":"Polygon","symbol":"MATIC","decimals":18},
+            "0x5a98fcbea516cf06857215779fd812ca3bef1b32": {"name":"Lido DAO","symbol":"LDO","decimals":18},
+            "0xd533a949740bb3306d119cc777fa900ba034cd52": {"name":"Curve DAO","symbol":"CRV","decimals":18},
+            "0x9f8f72aa9304c8b593d555f12ef6589cc3a579a2": {"name":"Maker","symbol":"MKR","decimals":18},
+            "0x4d224452801aced8b2f0aebe155379bb5d594381": {"name":"ApeCoin","symbol":"APE","decimals":18},
+            "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0": {"name":"Wrapped stETH","symbol":"wstETH","decimals":18},
+            "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": {"name":"Lido Staked Ether","symbol":"stETH","decimals":18},
+            "0x853d955acef822db058eb8505911ed77f175b99e": {"name":"Frax","symbol":"FRAX","decimals":18},
+        }
+
+        try:
+            resp = httpx.post(info["rpc"], json=payload, timeout=15.0)
+            resp.raise_for_status()
+            data = resp.json()
+            result = data.get("result", {})
+            balances = []
+            for item in result.get("tokenBalances", []):
+                if item.get("tokenBalance", "0x0") != "0x0":
+                    balance = int(item["tokenBalance"], 16)
+                    if balance > 0:
+                        contract = item.get("contractAddress", "")
+                        known = KNOWN_TOKENS.get(contract.lower(), {})
+                        meta = known or self.get_token_metadata(chain, contract)
+                        balances.append({
+                            "contract": contract,
+                            "balance_raw": balance,
+                            "decimals": meta.get("decimals") or 18,
+                            "name": meta.get("name") or "Unknown",
+                            "symbol": meta.get("symbol") or "???",
+                            "logo": meta.get("logo", ""),
+                            "chain": chain,
+                        })
+            return balances[:30]
+        except Exception as e:
+            return []
+
     def get_chain_info(self) -> dict:
         return {k: {"chain_id": v["chain_id"], "symbol": v["symbol"], "name": v["name"]} for k, v in CHAINS.items()}
