@@ -17,6 +17,7 @@ CHAINS = {
     "zksync": {"rpc": f"https://zksync-mainnet.g.alchemy.com/v2/{ALCHEMY_KEY}", "chain_id": 324, "symbol": "ETH", "explorer": "explorer.zksync.io", "name": "zkSync"},
     "linea": {"rpc": f"https://linea-mainnet.g.alchemy.com/v2/{ALCHEMY_KEY}", "chain_id": 59144, "symbol": "ETH", "explorer": "lineascan.build", "name": "Linea"},
     "scroll": {"rpc": f"https://scroll-mainnet.g.alchemy.com/v2/{ALCHEMY_KEY}", "chain_id": 534352, "symbol": "ETH", "explorer": "scrollscan.com", "name": "Scroll"},
+    "monad": {"rpc": "https://rpc.monad.xyz", "chain_id": 143, "symbol": "MON", "explorer": "monadscan.io", "name": "Monad"},
 }
 
 class AlchemyClient:
