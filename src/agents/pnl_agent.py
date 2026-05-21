@@ -1,4 +1,4 @@
-"""PnL Agent — profit/loss analysis using real data."""
+"""PnL Agent — profit/loss analysis with correct native token prices."""
 from .base import BaseAgent
 
 class PnLAgent(BaseAgent):
@@ -13,13 +13,21 @@ class PnLAgent(BaseAgent):
         if not address:
             return {"error": "No address provided"}
         
-        # Get current ETH price
-        eth_price = await self.coingecko.get_eth_price()
-        
         # Get balances across chains
         balances = self.alchemy.get_balances_multichain(address)
         
-        # Calculate portfolio value
+        # Collect unique symbols
+        symbols = set()
+        chain_info = self.alchemy.get_chain_info()
+        for chain, bal in balances.items():
+            if "error" not in bal:
+                sym = chain_info.get(chain, {}).get("symbol", "ETH")
+                symbols.add(sym)
+        
+        # Fetch real prices in ONE batch
+        prices = await self.coingecko.get_native_prices(list(symbols))
+        
+        # Calculate portfolio
         portfolio = []
         total_value = 0
         
@@ -28,32 +36,27 @@ class PnLAgent(BaseAgent):
                 continue
             native = bal.get("balance", 0)
             if native > 0:
-                chain_info = self.alchemy.get_chain_info().get(chain, {})
-                symbol = chain_info.get("symbol", "ETH")
-                
-                if symbol == "ETH":
-                    usd = native * eth_price
-                elif symbol == "BNB":
-                    usd = native * 600
-                elif symbol == "MATIC":
-                    usd = native * 0.7
-                elif symbol == "AVAX":
-                    usd = native * 35
-                else:
-                    usd = native * eth_price
+                ci = chain_info.get(chain, {})
+                symbol = ci.get("symbol", "ETH")
+                price = prices.get(symbol, 0)
+                usd = native * price
                 
                 portfolio.append({
                     "chain": chain,
                     "symbol": symbol,
                     "balance": round(native, 6),
                     "value_usd": round(usd, 2),
+                    "price": round(price, 4)
                 })
                 total_value += usd
+        
+        # Sort by value desc
+        portfolio.sort(key=lambda x: x["value_usd"], reverse=True)
         
         return {
             "address": address,
             "portfolio": portfolio,
             "total_value_usd": round(total_value, 2),
-            "eth_price": eth_price,
+            "prices": {k: round(v, 4) for k, v in prices.items()},
             "positions": len(portfolio),
         }

@@ -50,6 +50,8 @@ class TokenAgent(BaseAgent):
             "0xae78736cd615f374d3085123a210448e74fc6393": "rocket-pool-eth",
             "0x5a98fcbea516cf06857215779fd812ca3bef1b32": "lido-dao",
             "0xbe9895146f7af43049ca1c1ae358b0541ea49704": "coinbase-wrapped-staked-eth",
+            "0x58d97b57bb95320f9a05dc918aef65434969c2b2": "morpho",  # MORPHO token
+            "0x0765e17a71899b012b8325d58e59a8ab76115274": "morpho",  # MORPHO (alt)
         }
         
         # Get prices for known tokens

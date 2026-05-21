@@ -87,10 +87,23 @@ async def all_wallets():
     """Get all wallets overview."""
     kernel.metrics["total_queries"] += 1
     results = []
-    eth_price = await coingecko.get_eth_price()
     
+    # Collect all symbols needed across all wallets
+    chain_info = alchemy.get_chain_info()
+    symbols = set()
+    all_balances = {}
     for addr in DEFAULT_WALLETS:
         balances = alchemy.get_balances_multichain(addr)
+        all_balances[addr] = balances
+        for chain, bal in balances.items():
+            if "error" not in bal:
+                symbols.add(chain_info.get(chain, {}).get("symbol", "ETH"))
+    
+    # Fetch real prices in ONE batch
+    prices = await coingecko.get_native_prices(list(symbols))
+    
+    for addr in DEFAULT_WALLETS:
+        balances = all_balances[addr]
         total_usd = 0
         chain_data = []
         for chain, bal in balances.items():
@@ -98,22 +111,14 @@ async def all_wallets():
                 chain_data.append({"chain": chain, "balance": 0, "usd": 0})
                 continue
             native = bal.get("balance", 0)
-            symbol = alchemy.get_chain_info().get(chain, {}).get("symbol", "ETH")
-            if symbol == "ETH":
-                usd = native * eth_price
-            elif symbol == "BNB":
-                usd = native * 600
-            elif symbol == "MATIC":
-                usd = native * 0.7
-            elif symbol == "AVAX":
-                usd = native * 35
-            else:
-                usd = native * eth_price
+            symbol = chain_info.get(chain, {}).get("symbol", "ETH")
+            price = prices.get(symbol, 0)
+            usd = native * price
             chain_data.append({"chain": chain, "balance": round(native, 6), "usd": round(usd, 2)})
             total_usd += usd
         results.append({"address": addr, "balances": chain_data, "total_usd": round(total_usd, 2)})
     
-    return {"wallets": results, "total_wallets": len(results), "eth_price": eth_price}
+    return {"wallets": results, "total_wallets": len(results), "prices": {k: round(v, 4) for k, v in prices.items()}}
 
 @app.post("/api/gas")
 async def gas_endpoint():
