@@ -1,6 +1,10 @@
 """Alchemy RPC Client — real blockchain data from Alchemy."""
 import httpx
 import os
+import concurrent.futures
+
+# Thread pool for parallel RPC calls
+_executor = concurrent.futures.ThreadPoolExecutor(max_workers=20)
 import time
 from typing import Optional, List
 
@@ -74,12 +78,13 @@ class AlchemyClient:
         return {"error": str(result), "chain": chain}
 
     def get_balances_multichain(self, address: str, chains: List[str] = None) -> dict:
-        if chains is None:
-            chains = list(CHAINS.keys())
+        """Get balances across multiple chains in parallel."""
+        results = self.get_all_balances_parallel(address)
         balances = {}
-        for chain in chains:
-            bal = self.get_balance(chain, address)
-            balances[chain] = bal
+        for r in results:
+            chain = r.get("chain", "")
+            if chain:
+                balances[chain] = r
         return balances
 
     def get_gas_price(self, chain: str) -> dict:
@@ -228,6 +233,66 @@ class AlchemyClient:
             return balances[:30]
         except Exception as e:
             return []
+
+
+    def _get_gas_single(self, chain: str) -> dict:
+        """Get gas price for a single chain."""
+        info = CHAINS.get(chain)
+        if not info:
+            return {"chain": chain, "error": "Unknown chain"}
+        payload = {"jsonrpc": "2.0", "id": 1, "method": "eth_gasPrice", "params": []}
+        try:
+            resp = httpx.post(info["rpc"], json=payload, timeout=8.0)
+            resp.raise_for_status()
+            data = resp.json()
+            if "error" in data:
+                return {"chain": chain, "chain_name": info["name"], "error": data["error"].get("message", "RPC error")}
+            hex_price = data.get("result", "0x0")
+            wei = int(hex_price, 16)
+            gwei = wei / 1e9
+            if gwei < 1: status = "LOW"
+            elif gwei < 50: status = "MEDIUM"
+            else: status = "HIGH"
+            return {"chain": chain, "chain_name": info["name"], "chain_id": info["chain_id"], "wei": wei, "gwei": round(gwei, 4), "status": status, "explorer": info.get("explorer", "")}
+        except Exception as e:
+            return {"chain": chain, "chain_name": info["name"], "error": str(e)[:50]}
+
+    def get_all_gas_parallel(self) -> list:
+        """Get gas prices for ALL chains in parallel."""
+        futures = {_executor.submit(self._get_gas_single, chain): chain for chain in CHAINS}
+        results = []
+        for future in concurrent.futures.as_completed(futures):
+            results.append(future.result())
+        results.sort(key=lambda x: x.get("gwei", 999999))
+        return results
+
+    def _get_balance_single(self, chain: str, address: str) -> dict:
+        """Get balance for a single chain."""
+        info = CHAINS.get(chain)
+        if not info:
+            return {"chain": chain, "error": "Unknown chain"}
+        payload = {"jsonrpc": "2.0", "id": 1, "method": "eth_getBalance", "params": [address, "latest"]}
+        try:
+            resp = httpx.post(info["rpc"], json=payload, timeout=8.0)
+            resp.raise_for_status()
+            data = resp.json()
+            if "error" in data:
+                return {"chain": chain, "chain_name": info["name"], "symbol": info["symbol"], "balance": 0, "error": data["error"].get("message","")}
+            hex_balance = data.get("result", "0x0")
+            wei = int(hex_balance, 16)
+            balance = wei / (10 ** 18)
+            return {"chain": chain, "chain_name": info["name"], "chain_id": info["chain_id"], "symbol": info["symbol"], "balance": balance, "balance_wei": wei}
+        except Exception as e:
+            return {"chain": chain, "chain_name": info["name"], "symbol": info["symbol"], "balance": 0, "error": str(e)[:50]}
+
+    def get_all_balances_parallel(self, address: str) -> list:
+        """Get balances across ALL chains in parallel."""
+        futures = {_executor.submit(self._get_balance_single, chain, address): chain for chain in CHAINS}
+        results = []
+        for future in concurrent.futures.as_completed(futures):
+            results.append(future.result())
+        results.sort(key=lambda x: x.get("balance", 0), reverse=True)
+        return results
 
     def get_chain_info(self) -> dict:
         return {k: {"chain_id": v["chain_id"], "symbol": v["symbol"], "name": v["name"]} for k, v in CHAINS.items()}
