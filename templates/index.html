@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MiMo Web3 Command Center</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a0f;--card:#12121a;--accent:#00d4ff;--accent2:#7b2ff7;--accent3:#ff2d55;
+  --text:#e0e0e0;--text-dim:#666;--border:#1e1e2e;--success:#00ff88;--warning:#ffaa00;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* Background */
+.bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse at 20% 50%,rgba(0,212,255,.06) 0%,transparent 50%),
+             radial-gradient(ellipse at 80% 20%,rgba(123,47,247,.04) 0%,transparent 50%),
+             radial-gradient(ellipse at 50% 80%,rgba(255,45,85,.03) 0%,transparent 50%)}
+.grid{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(0,212,255,.02) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(0,212,255,.02) 1px,transparent 1px);
+  background-size:50px 50px}
+
+.container{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:16px}
+
+/* Header */
+.header{text-align:center;padding:30px 0 20px}
+.header h1{font-size:2em;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2),var(--accent3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.header .sub{color:var(--text-dim);font-size:.9em;margin-top:4px}
+
+/* Tabs */
+.tabs{display:flex;gap:6px;margin:20px 0;flex-wrap:wrap;justify-content:center}
+.tab{padding:8px 16px;border-radius:8px;font-size:.85em;border:1px solid var(--border);
+  background:var(--card);color:var(--text-dim);cursor:pointer;transition:.2s}
+.tab:hover,.tab.active{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,.05)}
+
+/* Panels */
+.panel{display:none}.panel.active{display:block;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px}
+.card h3{font-size:.85em;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}
+
+/* Grid layouts */
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+
+/* Metrics */
+.metric{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;transition:.2s}
+.metric:hover{border-color:rgba(0,212,255,.3);transform:translateY(-2px)}
+.metric .label{font-size:.7em;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px}
+.metric .value{font-size:1.4em;font-weight:700;font-family:monospace;margin-top:4px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.metric .sub{font-size:.75em;color:var(--text-dim);margin-top:2px}
+
+/* Tables */
+table{width:100%;border-collapse:collapse;font-size:.85em}
+th{text-align:left;padding:8px 10px;border-bottom:2px solid var(--border);color:var(--accent);
+  font-weight:600;font-size:.8em;text-transform:uppercase}
+td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.03);font-family:monospace;font-size:.85em}
+tr:hover td{background:rgba(0,212,255,.02)}
+.mono{color:var(--accent)}
+
+/* Status badges */
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.7em;font-weight:600}
+.badge-green{background:rgba(0,255,136,.1);color:var(--success);border:1px solid rgba(0,255,136,.2)}
+.badge-yellow{background:rgba(255,170,0,.1);color:var(--warning);border:1px solid rgba(255,170,0,.2)}
+.badge-red{background:rgba(255,45,85,.1);color:var(--accent3);border:1px solid rgba(255,45,85,.2)}
+.badge-blue{background:rgba(0,212,255,.1);color:var(--accent);border:1px solid rgba(0,212,255,.2)}
+
+/* Buttons */
+.btn{padding:8px 16px;border-radius:8px;border:1px solid var(--border);background:var(--card);
+  color:var(--text);cursor:pointer;font-size:.85em;transition:.2s}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:white}
+.btn-primary:hover{opacity:.9}
+
+/* Input */
+.input{width:100%;padding:10px 14px;border-radius:8px;border:1px solid var(--border);
+  background:var(--card);color:var(--text);font-size:.9em;font-family:monospace;outline:none}
+.input:focus{border-color:var(--accent)}
+
+/* Loading */
+.loading{text-align:center;padding:20px;display:none}
+.loading.visible{display:block}
+.spinner{width:30px;height:30px;border:3px solid var(--border);border-top-color:var(--accent);
+  border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Agent bar */
+.agents{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+.agent{padding:4px 10px;border-radius:6px;font-size:.7em;font-family:monospace;
+  background:rgba(0,255,136,.08);color:var(--success);border:1px solid rgba(0,255,136,.15)}
+
+/* Scroll */
+.scroll{max-height:400px;overflow-y:auto}
+.scroll::-webkit-scrollbar{width:6px}
+.scroll::-webkit-scrollbar-track{background:var(--bg)}
+.scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* Error */
+.error{background:rgba(255,45,85,.1);border:1px solid rgba(255,45,85,.3);border-radius:8px;
+  padding:12px;color:var(--accent3);font-size:.85em;display:none}
+.error.visible{display:block}
+
+@media(max-width:768px){.container{padding:10px}.header h1{font-size:1.4em}.grid-3,.grid-4{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="bg"></div><div class="grid"></div>
+
+<div class="container">
+  <div class="header">
+    <h1>MiMo Web3 Command Center</h1>
+    <div class="sub">Real-time data from Alchemy RPC + DeFiLlama + CoinGecko + Merkl</div>
+  </div>
+
+  <div class="agents" id="agentsBar"></div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('wallets')">Wallets</div>
+    <div class="tab" onclick="showTab('gas')">Gas Tracker</div>
+    <div class="tab" onclick="showTab('yield')">Yield Opportunities</div>
+    <div class="tab" onclick="showTab('prices')">Token Prices</div>
+    <div class="tab" onclick="showTab('activity')">Activity</div>
+    <div class="tab" onclick="showTab('pnl')">PnL</div>
+  </div>
+
+  <div class="loading" id="loading"><div class="spinner"></div><div id="loadingText">Loading...</div></div>
+  <div class="error" id="error"></div>
+
+  <!-- WALLETS PANEL -->
+  <div class="panel active" id="panel-wallets">
+    <div class="grid-4" id="walletMetrics"></div>
+    <div class="card" style="margin-top:12px">
+      <h3>All Wallets</h3>
+      <div class="scroll"><table><thead><tr>
+        <th>Address</th><th>ETH</th><th>BNB</th><th>Polygon</th><th>Arbitrum</th><th>Base</th><th>Total USD</th>
+      </tr></thead><tbody id="walletTable"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- GAS PANEL -->
+  <div class="panel" id="panel-gas">
+    <div class="grid-4" id="gasMetrics"></div>
+    <div class="card" style="margin-top:12px">
+      <h3>Gas Prices (All Chains)</h3>
+      <div class="scroll"><table><thead><tr>
+        <th>Chain</th><th>Gas (Gwei)</th><th>Status</th>
+      </tr></thead><tbody id="gasTable"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- YIELD PANEL -->
+  <div class="panel" id="panel-yield">
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="loadYield('top')">Top Yields</button>
+      <button class="btn" onclick="loadYield('stablecoin')">Stablecoin Yields</button>
+    </div>
+    <div class="grid-3" id="yieldMetrics"></div>
+    <div class="card" style="margin-top:12px">
+      <h3>Yield Opportunities (DeFiLlama + Merkl)</h3>
+      <div class="scroll"><table><thead><tr>
+        <th>Source</th><th>Protocol</th><th>Chain</th><th>Asset</th><th>APY</th><th>TVL</th><th>Risk</th>
+      </tr></thead><tbody id="yieldTable"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- PRICES PANEL -->
+  <div class="panel" id="panel-prices">
+    <div class="card">
+      <h3>Top Tokens by Market Cap</h3>
+      <div class="scroll"><table><thead><tr>
+        <th>#</th><th>Token</th><th>Price</th><th>24h</th><th>7d</th><th>Market Cap</th><th>Volume 24h</th>
+      </tr></thead><tbody id="priceTable"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ACTIVITY PANEL -->
+  <div class="panel" id="panel-activity">
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <input class="input" id="activityAddr" placeholder="Wallet address (0x...)" style="flex:1;min-width:200px">
+      <select class="input" id="activityChain" style="width:150px">
+        <option value="ethereum">Ethereum</option><option value="bsc">BSC</option>
+        <option value="polygon">Polygon</option><option value="arbitrum">Arbitrum</option>
+        <option value="base">Base</option><option value="optimism">Optimism</option>
+      </select>
+      <button class="btn btn-primary" onclick="loadActivity()">Scan</button>
+    </div>
+    <div class="grid-3" id="activityMetrics"></div>
+    <div class="card" style="margin-top:12px">
+      <h3>Recent Transactions</h3>
+      <div class="scroll"><table><thead><tr>
+        <th>Direction</th><th>From</th><th>To</th><th>Value (ETH)</th><th>Block</th><th>Hash</th>
+      </tr></thead><tbody id="activityTable"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- PNL PANEL -->
+  <div class="panel" id="panel-pnl">
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <input class="input" id="pnlAddr" placeholder="Wallet address (0x...)" style="flex:1;min-width:200px">
+      <button class="btn btn-primary" onclick="loadPnL()">Analyze</button>
+    </div>
+    <div class="grid-3" id="pnlMetrics"></div>
+    <div class="card" style="margin-top:12px">
+      <h3>Portfolio Breakdown</h3>
+      <div class="scroll"><table><thead><tr>
+        <th>Chain</th><th>Token</th><th>Balance</th><th>Value (USD)</th>
+      </tr></thead><tbody id="pnlTable"></tbody></table></div>
+    </div>
+  </div>
+
+  <div style="text-align:center;padding:30px 0;color:var(--text-dim);font-size:.8em">
+    MiMo Web3 Command Center &bull; Real Data from Alchemy + DeFiLlama + CoinGecko + Merkl
+  </div>
+</div>
+
+<script>
+const API = '';
+
+// Tab switching
+function showTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+  
+  // Auto-load data
+  if(name==='wallets') loadWallets();
+  else if(name==='gas') loadGas();
+  else if(name==='yield') loadYield('top');
+  else if(name==='prices') loadPrices();
+}
+
+function showLoading(msg){document.getElementById('loading').classList.add('visible');document.getElementById('loadingText').textContent=msg||'Loading...';document.getElementById('error').classList.remove('visible')}
+function hideLoading(){document.getElementById('loading').classList.remove('visible')}
+function showError(msg){document.getElementById('error').textContent=msg;document.getElementById('error').classList.add('visible');hideLoading()}
+
+function fmt(n){if(n>=1e9)return'$'+(n/1e9).toFixed(2)+'B';if(n>=1e6)return'$'+(n/1e6).toFixed(2)+'M';if(n>=1e3)return'$'+(n/1e3).toFixed(1)+'K';return'$'+n.toFixed(2)}
+function fmtPct(n){return(n>=0?'+':'')+n.toFixed(2)+'%'}
+
+// === WALLETS ===
+async function loadWallets(){
+  showLoading('Loading all wallets from Alchemy...');
+  try{
+    const resp=await fetch(API+'/api/wallets/all',{method:'POST'});
+    const data=await resp.json();
+    
+    // Metrics
+    const mg=document.getElementById('walletMetrics');
+    const totalAll=data.wallets.reduce((s,w)=>s+w.total_usd,0);
+    const nonZero=data.wallets.filter(w=>w.total_usd>0).length;
+    mg.innerHTML=`
+      <div class="metric"><div class="label">Total Portfolio</div><div class="value">${fmt(totalAll)}</div></div>
+      <div class="metric"><div class="label">Wallets</div><div class="value">${data.total_wallets}</div></div>
+      <div class="metric"><div class="label">With Balance</div><div class="value">${nonZero}</div></div>
+      <div class="metric"><div class="label">ETH Price</div><div class="value">$${data.eth_price?.toLocaleString()}</div></div>
+    `;
+    
+    // Table
+    const tb=document.getElementById('walletTable');
+    tb.innerHTML='';
+    data.wallets.forEach(w=>{
+      const short=w.address.slice(0,6)+'...'+w.address.slice(-4);
+      const bals={};
+      (w.balances||[]).forEach(b=>{bals[b.chain]=b});
+      tb.innerHTML+=`<tr>
+        <td class="mono">${short}</td>
+        <td>${(bals.ethereum?.balance||0).toFixed(4)}</td>
+        <td>${(bals.bsc?.balance||0).toFixed(4)}</td>
+        <td>${(bals.polygon?.balance||0).toFixed(4)}</td>
+        <td>${(bals.arbitrum?.balance||0).toFixed(4)}</td>
+        <td>${(bals.base?.balance||0).toFixed(4)}</td>
+        <td style="color:var(--success)">${fmt(w.total_usd)}</td>
+      </tr>`;
+    });
+    hideLoading();
+  }catch(e){showError('Wallet load failed: '+e.message)}
+}
+
+// === GAS ===
+async function loadGas(){
+  showLoading('Fetching gas prices from 10 chains...');
+  try{
+    const resp=await fetch(API+'/api/gas',{method:'POST'});
+    const data=await(resp);
+    const json=await resp.json();
+    
+    const mg=document.getElementById('gasMetrics');
+    mg.innerHTML=`
+      <div class="metric"><div class="label">Cheapest</div><div class="value">${json.cheapest?.chain}</div><div class="sub">${json.cheapest?.gwei} Gwei</div></div>
+      <div class="metric"><div class="label">Most Expensive</div><div class="value">${json.most_expensive?.chain}</div><div class="sub">${json.most_expensive?.gwei} Gwei</div></div>
+    `;
+    
+    const tb=document.getElementById('gasTable');
+    tb.innerHTML='';
+    (json.gas||[]).forEach(g=>{
+      if(g.error)return;
+      const cls=g.status==='LOW'?'badge-green':g.status==='MEDIUM'?'badge-yellow':'badge-red';
+      tb.innerHTML+=`<tr>
+        <td>${g.chain_name||g.chain}</td>
+        <td class="mono">${g.gwei}</td>
+        <td><span class="badge ${cls}">${g.status}</span></td>
+      </tr>`;
+    });
+    hideLoading();
+  }catch(e){showError('Gas load failed: '+e.message)}
+}
+
+// === YIELD ===
+async function loadYield(mode){
+  showLoading('Scanning yield opportunities from DeFiLlama + Merkl...');
+  try{
+    const body=mode==='stablecoin'?{mode:'stablecoin',limit:30}:{mode:'top',min_tvl:500000,min_apy:5,limit:30};
+    const resp=await fetch(API+'/api/yield',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const json=await resp.json();
+    
+    const mg=document.getElementById('yieldMetrics');
+    mg.innerHTML=`
+      <div class="metric"><div class="label">Found</div><div class="value">${json.total_found}</div></div>
+      <div class="metric"><div class="label">Avg APY</div><div class="value">${json.avg_apy}%</div></div>
+      <div class="metric"><div class="label">Best</div><div class="value">${json.best?.apy||0}%</div><div class="sub">${json.best?.protocol} (${json.best?.chain})</div></div>
+    `;
+    
+    const tb=document.getElementById('yieldTable');
+    tb.innerHTML='';
+    (json.opportunities||[]).forEach(o=>{
+      const risk=o.il_risk==='no'?'badge-green':o.stablecoin?'badge-blue':'badge-yellow';
+      tb.innerHTML+=`<tr>
+        <td><span class="badge badge-blue">${o.source}</span></td>
+        <td>${o.protocol}</td>
+        <td>${o.chain}</td>
+        <td>${o.symbol?.substring(0,20)}</td>
+        <td style="color:var(--success);font-weight:700">${o.apy?.toFixed(2)}%</td>
+        <td>${fmt(o.tvl_usd||0)}</td>
+        <td><span class="badge ${risk}">${o.il_risk||'?'}</span></td>
+      </tr>`;
+    });
+    hideLoading();
+  }catch(e){showError('Yield load failed: '+e.message)}
+}
+
+// === PRICES ===
+async function loadPrices(){
+  showLoading('Fetching token prices from CoinGecko...');
+  try{
+    const resp=await fetch(API+'/api/price',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'top',limit:20})});
+    const json=await resp.json();
+    
+    const tb=document.getElementById('priceTable');
+    tb.innerHTML='';
+    (json.prices||[]).forEach((p,i)=>{
+      const cls24=p.change_24h>=0?'color:var(--success)':'color:var(--accent3)';
+      const cls7d=p.change_7d>=0?'color:var(--success)':'color:var(--accent3)';
+      tb.innerHTML+=`<tr>
+        <td>${i+1}</td>
+        <td><strong>${p.symbol}</strong> <span style="color:var(--text-dim)">${p.name}</span></td>
+        <td class="mono">$${p.price?.toLocaleString(undefined,{maximumFractionDigits:6})}</td>
+        <td style="${cls24}">${fmtPct(p.change_24h||0)}</td>
+        <td style="${cls7d}">${fmtPct(p.change_7d||0)}</td>
+        <td>${fmt(p.market_cap||0)}</td>
+        <td>${fmt(p.volume_24h||0)}</td>
+      </tr>`;
+    });
+    hideLoading();
+  }catch(e){showError('Price load failed: '+e.message)}
+}
+
+// === ACTIVITY ===
+async function loadActivity(){
+  const addr=document.getElementById('activityAddr').value.trim();
+  const chain=document.getElementById('activityChain').value;
+  if(!addr){showError('Enter a wallet address');return}
+  showLoading('Scanning transactions on '+chain+'...');
+  try{
+    const resp=await fetch(API+'/api/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:addr,chain:chain,limit:15})});
+    const json=await resp.json();
+    
+    const mg=document.getElementById('activityMetrics');
+    mg.innerHTML=`
+      <div class="metric"><div class="label">Transactions Found</div><div class="value">${json.tx_count}</div></div>
+      <div class="metric"><div class="label">Current Block</div><div class="value">#${json.current_block?.toLocaleString()}</div></div>
+      <div class="metric"><div class="label">Chain</div><div class="value">${chain}</div></div>
+    `;
+    
+    const tb=document.getElementById('activityTable');
+    tb.innerHTML='';
+    (json.transactions||[]).forEach(t=>{
+      const dir=t.direction==='IN'?'badge-green':'badge-red';
+      tb.innerHTML+=`<tr>
+        <td><span class="badge ${dir}">${t.direction}</span></td>
+        <td class="mono">${t.from?.slice(0,10)}...</td>
+        <td class="mono">${t.to?.slice(0,10)}...</td>
+        <td>${t.value}</td>
+        <td>#${t.block}</td>
+        <td class="mono">${t.hash?.slice(0,12)}...</td>
+      </tr>`;
+    });
+    hideLoading();
+  }catch(e){showError('Activity load failed: '+e.message)}
+}
+
+// === PNL ===
+async function loadPnL(){
+  const addr=document.getElementById('pnlAddr').value.trim();
+  if(!addr){showError('Enter a wallet address');return}
+  showLoading('Analyzing portfolio...');
+  try{
+    const resp=await fetch(API+'/api/pnl',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:addr})});
+    const json=await resp.json();
+    
+    const mg=document.getElementById('pnlMetrics');
+    mg.innerHTML=`
+      <div class="metric"><div class="label">Total Value</div><div class="value">${fmt(json.total_value_usd)}</div></div>
+      <div class="metric"><div class="label">Positions</div><div class="value">${json.positions}</div></div>
+      <div class="metric"><div class="label">ETH Price</div><div class="value">$${json.eth_price?.toLocaleString()}</div></div>
+    `;
+    
+    const tb=document.getElementById('pnlTable');
+    tb.innerHTML='';
+    (json.portfolio||[]).forEach(p=>{
+      tb.innerHTML+=`<tr>
+        <td>${p.chain}</td>
+        <td>${p.symbol}</td>
+        <td class="mono">${p.balance}</td>
+        <td style="color:var(--success)">${fmt(p.value_usd)}</td>
+      </tr>`;
+    });
+    hideLoading();
+  }catch(e){showError('PnL load failed: '+e.message)}
+}
+
+// Agent status
+async function loadAgents(){
+  try{
+    const resp=await fetch(API+'/api/agents');
+    const data=await resp.json();
+    const bar=document.getElementById('agentsBar');
+    bar.innerHTML='';
+    for(const[name,info] of Object.entries(data.agents||{})){
+      bar.innerHTML+=`<div class="agent">${name} ✓</div>`;
+    }
+  }catch(e){}
+}
+
+// Init
+loadAgents();
+loadWallets();
+setInterval(loadAgents,30000);
+</script>
+</body>
+</html>
