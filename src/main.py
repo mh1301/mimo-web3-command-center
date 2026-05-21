@@ -25,17 +25,18 @@ defillama = DeFiLlamaClient()
 coingecko = CoinGeckoClient()
 merkl = MerklClient()
 
-# Default wallets to monitor
+# Default wallets to monitor (10 HD wallets from OKX seed)
 DEFAULT_WALLETS = [
-    "0x400383f348687b9C855c0A8c4f961c6722E296dF",  # main
-    "0xdE80F3a98Eb6Ff1B8DeA2c31ad9191ff7BD160f4",  # wallet2
-    "0xD50D80C062Ee36D6615064063EDA549500303d6D",  # wallet3
-    "0xBA86d9273d2e3BC9B9FCfe22a099b229F37F6B36",  # wallet4
-    "0x14Ed91c924fBdd7Dd6883bA3846C94B88Ab6D5ff",  # wallet5
-    "0x54545d05a23A2FFB5B9ac15d0A79d01A58cf144d",  # wallet6
-    "0x4485b51315A423142032cb4DD57a7Bd693458b61",  # wallet7
-    "0xDB281f1E8f94622cD8C9A97b99F1337e5F3225dC",  # wallet8
-    "0xE0FD23484aE5adE701bEEA95022f5397771d45A0",  # wallet9
+    "0xD1a9D199303438f42a20c5cd00e01B924F58A3A1",  # Account 1
+    "0xD81319C0dBaB0397737315B66Ee29e737089fEB2",  # Account 2
+    "0x93cbd8b0419325A10dF868B28F4be60Edbf95876",  # Account 3
+    "0xf6B39Caedf68A3229ea37bE4F47A224FAE444fa1",  # Account 4
+    "0x99e76b42413874E7C36080BADA0E605b85F72931",  # Account 5
+    "0xd46e22136108553DDae82B69561cB25dCF8137DB",  # Account 6
+    "0x640DD461C40D30592a28A34389Fea9360ff6E10b",  # Account 7
+    "0x4Eb17AE41722D03E4d114d71993aAF92BcA2bCE0",  # Account 8
+    "0xA086bF76FaDD1f81a38651d36fbBcE91E7E821ef",  # Account 9
+    "0xF739E236fbaFe17874E03274561fA74fbB15B4ca",  # Account 10
 ]
 
 @asynccontextmanager
@@ -140,6 +141,34 @@ async def pnl_endpoint(request: Request):
     body = await request.json()
     kernel.metrics["total_queries"] += 1
     return await kernel.dispatch("pnl", body)
+
+@app.post("/api/search")
+async def search_endpoint(request: Request):
+    """Search any address — full overview (balance + tokens + activity)."""
+    body = await request.json()
+    address = body.get("address", "")
+    chain = body.get("chain", "ethereum")
+    
+    if not address:
+        return {"error": "No address provided"}
+    
+    kernel.metrics["total_queries"] += 1
+    
+    # Get balance across all chains
+    wallet_result = await kernel.dispatch("wallet", {"address": address})
+    
+    # Get activity on selected chain
+    activity_result = await kernel.dispatch("activity", {"address": address, "chain": chain, "limit": 10})
+    
+    # Get PnL
+    pnl_result = await kernel.dispatch("pnl", {"address": address})
+    
+    return {
+        "address": address,
+        "wallet": wallet_result,
+        "activity": activity_result,
+        "pnl": pnl_result,
+    }
 
 if __name__ == "__main__":
     import uvicorn

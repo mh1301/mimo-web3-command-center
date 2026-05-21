@@ -128,6 +128,7 @@ tr:hover td{background:rgba(0,212,255,.02)}
     <div class="tab" onclick="showTab('prices')">Token Prices</div>
     <div class="tab" onclick="showTab('activity')">Activity</div>
     <div class="tab" onclick="showTab('pnl')">PnL</div>
+    <div class="tab" onclick="showTab('search')">Search Address</div>
   </div>
 
   <div class="loading" id="loading"><div class="spinner"></div><div id="loadingText">Loading...</div></div>
@@ -212,6 +213,35 @@ tr:hover td{background:rgba(0,212,255,.02)}
       <div class="scroll"><table><thead><tr>
         <th>Chain</th><th>Token</th><th>Balance</th><th>Value (USD)</th>
       </tr></thead><tbody id="pnlTable"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- SEARCH PANEL -->
+  <div class="panel" id="panel-search">
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <input class="input" id="searchAddr" placeholder="Enter any address (0x...)" style="flex:1;min-width:200px">
+      <select class="input" id="searchChain" style="width:150px">
+        <option value="ethereum">Ethereum</option><option value="bsc">BSC</option>
+        <option value="polygon">Polygon</option><option value="arbitrum">Arbitrum</option>
+        <option value="base">Base</option><option value="optimism">Optimism</option>
+        <option value="avalanche">Avalanche</option><option value="zksync">zkSync</option>
+      </select>
+      <button class="btn btn-primary" onclick="doSearch()">Search</button>
+    </div>
+    <div class="grid-3" id="searchMetrics"></div>
+    <div class="grid-2" style="margin-top:12px">
+      <div class="card">
+        <h3>Balances (All Chains)</h3>
+        <div class="scroll"><table><thead><tr>
+          <th>Chain</th><th>Balance</th><th>USD</th>
+        </tr></thead><tbody id="searchBalTable"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h3>Recent Activity</h3>
+        <div class="scroll"><table><thead><tr>
+          <th>Dir</th><th>From</th><th>To</th><th>Value</th><th>Block</th>
+        </tr></thead><tbody id="searchActTable"></tbody></table></div>
+      </div>
     </div>
   </div>
 
@@ -452,6 +482,56 @@ async function loadAgents(){
 loadAgents();
 loadWallets();
 setInterval(loadAgents,30000);
+
+// === SEARCH ===
+async function doSearch(){
+  const addr=document.getElementById('searchAddr').value.trim();
+  const chain=document.getElementById('searchChain').value;
+  if(!addr){showError('Enter an address');return}
+  if(!addr.startsWith('0x')||addr.length!==42){showError('Invalid address format');return}
+  showLoading('Searching address across all chains...');
+  try{
+    const resp=await fetch(API+'/api/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:addr,chain:chain})});
+    const json=await resp.json();
+    
+    // Metrics
+    const mg=document.getElementById('searchMetrics');
+    const w=json.wallet||{};
+    const a=json.activity||{};
+    mg.innerHTML=`
+      <div class="metric"><div class="label">Address</div><div class="value" style="font-size:.9em">${addr.slice(0,8)}...${addr.slice(-6)}</div></div>
+      <div class="metric"><div class="label">Total Value</div><div class="value">${fmt(w.total_usd||0)}</div></div>
+      <div class="metric"><div class="label">Transactions</div><div class="value">${a.tx_count||0}</div><div class="sub">on ${chain}</div></div>
+    `;
+    
+    // Balance table
+    const btb=document.getElementById('searchBalTable');
+    btb.innerHTML='';
+    (w.balances||[]).forEach(b=>{
+      if(b.balance>0){
+        btb.innerHTML+=`<tr><td>${b.chain_name||b.chain}</td><td class="mono">${b.balance} ${b.symbol}</td><td style="color:var(--success)">${fmt(b.usd||0)}</td></tr>`;
+      }
+    });
+    if(!btb.innerHTML) btb.innerHTML='<tr><td colspan="3" style="color:var(--text-dim)">No balances found on mainnet</td></tr>';
+    
+    // Activity table
+    const atb=document.getElementById('searchActTable');
+    atb.innerHTML='';
+    (a.transactions||[]).forEach(t=>{
+      const dir=t.direction==='IN'?'badge-green':'badge-red';
+      atb.innerHTML+=`<tr>
+        <td><span class="badge ${dir}">${t.direction}</span></td>
+        <td class="mono">${t.from?.slice(0,8)}...</td>
+        <td class="mono">${t.to?.slice(0,8)}...</td>
+        <td>${t.value}</td>
+        <td>#${t.block}</td>
+      </tr>`;
+    });
+    if(!atb.innerHTML) atb.innerHTML='<tr><td colspan="5" style="color:var(--text-dim)">No recent transactions found</td></tr>';
+    
+    hideLoading();
+  }catch(e){showError('Search failed: '+e.message)}
+}
 </script>
 </body>
 </html>
