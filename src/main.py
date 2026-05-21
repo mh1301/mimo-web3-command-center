@@ -181,6 +181,72 @@ async def search_endpoint(request: Request):
         "tokens": token_result,
     }
 
+@app.post("/api/ai-analyze")
+async def ai_analyze_endpoint(request: Request):
+    """MiMo AI Analysis — generate insights for a wallet address."""
+    body = await request.json()
+    address = body.get("address", "")
+    wallet_data = body.get("wallet", {})
+    token_data = body.get("tokens", {})
+    pnl_data = body.get("pnl", {})
+    
+    if not address:
+        return {"error": "No address provided"}
+    
+    kernel.metrics["total_queries"] += 1
+    
+    # Build context for LLM
+    balances = wallet_data.get("balances", [])
+    tokens = token_data.get("tokens", [])
+    total_native = wallet_data.get("total_usd", 0)
+    total_tokens = token_data.get("total_value_usd", 0)
+    
+    # Format balance info
+    balance_text = ""
+    for b in balances:
+        if b.get("balance", 0) > 0.0001:
+            balance_text += f"- {b['chain']}: {b['balance']:.6f} {b.get('symbol','?')} (${b.get('usd',0):.2f})\n"
+    
+    token_text = ""
+    for t in tokens:
+        if t.get("balance", 0) > 0.0001:
+            token_text += f"- {t['symbol']}: {t['balance']:.4f} (${t.get('value_usd',0):.2f}) on {t['chain']}\n"
+    
+    system_prompt = """You are MiMo AI, a Web3 portfolio analyst. Analyze the wallet data and provide:
+1. Portfolio Summary (1-2 sentences)
+2. Risk Assessment (idle assets, concentration risk)
+3. Optimization Suggestions (where to deploy idle capital for yield)
+4. Actionable Recommendations (specific protocols with current APY)
+
+Be concise, specific, and use real protocol names (Aave, Compound, Lido, Morpho, etc).
+Format: Use bullet points. Include specific dollar amounts and percentages.
+Max 200 words."""
+
+    user_prompt = f"""Wallet: {address}
+Total Value: ${total_native + total_tokens:.2f}
+
+Native Balances:
+{balance_text if balance_text else "No native balances"}
+
+Token Holdings:
+{token_text if token_text else "No token holdings"}
+
+Analyze this portfolio and provide recommendations."""
+
+    try:
+        analysis = await llm.generate(system_prompt, user_prompt, temperature=0.7, max_tokens=400)
+        return {
+            "address": address,
+            "analysis": analysis,
+            "total_value": round(total_native + total_tokens, 2),
+        }
+    except Exception as e:
+        return {
+            "address": address,
+            "analysis": f"AI analysis unavailable: {str(e)}",
+            "total_value": round(total_native + total_tokens, 2),
+        }
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=80)

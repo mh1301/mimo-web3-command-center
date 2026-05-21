@@ -71,6 +71,7 @@ tr:hover td{background:rgba(0,212,255,.02)}
 .badge-yellow{background:rgba(255,170,0,.1);color:var(--warning);border:1px solid rgba(255,170,0,.2)}
 .badge-red{background:rgba(255,45,85,.1);color:var(--accent3);border:1px solid rgba(255,45,85,.2)}
 .badge-blue{background:rgba(0,212,255,.1);color:var(--accent);border:1px solid rgba(0,212,255,.2)}
+.badge-purple{background:rgba(123,47,247,.1);color:var(--accent2);border:1px solid rgba(123,47,247,.3)}
 
 /* Buttons */
 .btn{padding:8px 16px;border-radius:8px;border:1px solid var(--border);background:var(--card);
@@ -98,16 +99,93 @@ tr:hover td{background:rgba(0,212,255,.02)}
 
 /* Scroll */
 .scroll{max-height:400px;overflow-y:auto}
-.scroll::-webkit-scrollbar{width:6px}
-.scroll::-webkit-scrollbar-track{background:var(--bg)}
-.scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch}
 
 /* Error */
 .error{background:rgba(255,45,85,.1);border:1px solid rgba(255,45,85,.3);border-radius:8px;
   padding:12px;color:var(--accent3);font-size:.85em;display:none}
 .error.visible{display:block}
 
-@media(max-width:768px){.container{padding:10px}.header h1{font-size:1.4em}.grid-3,.grid-4{grid-template-columns:1fr 1fr}}
+/* AI Analysis */
+.ai-card{background:linear-gradient(135deg,rgba(18,18,26,0.95),rgba(18,18,26,0.98));
+  border:1px solid rgba(123,47,247,.3);border-radius:12px;padding:20px;margin-top:16px;
+  position:relative;overflow:hidden}
+.ai-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3))}
+.ai-card h3{color:var(--accent2);font-size:.9em;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.ai-card h3 .ai-icon{width:20px;height:20px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px}
+.ai-content{font-size:.9em;line-height:1.6;color:var(--text)}
+.ai-content ul{margin:8px 0;padding-left:20px}
+.ai-content li{margin:6px 0}
+.ai-content strong{color:var(--accent)}
+.ai-content em{color:var(--accent2)}
+.ai-loading{text-align:center;padding:20px;color:var(--text-dim)}
+.ai-loading .spinner{border-top-color:var(--accent2)}
+
+/* Copy button */
+.copy-btn{background:none;border:none;color:var(--accent);cursor:pointer;padding:2px 6px;
+  border-radius:4px;font-size:.7em;transition:.2s}
+.copy-btn:hover{background:rgba(0,212,255,.1)}
+.copy-btn.copied{color:var(--success)}
+
+/* === MOBILE RESPONSIVE === */
+@media(max-width:768px){
+  .container{padding:10px}
+  .header{padding:20px 0 15px}
+  .header h1{font-size:1.4em}
+  .header .sub{font-size:.75em}
+  
+  /* Stack tabs vertically on mobile */
+  .tabs{flex-direction:column;gap:4px}
+  .tab{padding:10px 14px;font-size:.8em;text-align:center}
+  
+  /* Single column grids on mobile */
+  .grid-2,.grid-3,.grid-4{grid-template-columns:1fr}
+  
+  /* Stack filter bars vertically */
+  .filter-bar{flex-direction:column;gap:8px}
+  .filter-bar .input,.filter-bar select{width:100%}
+  .filter-bar .btn{width:100%}
+  
+  /* Smaller metrics on mobile */
+  .metric{padding:10px}
+  .metric .value{font-size:1.1em}
+  
+  /* Horizontal scroll for tables */
+  .card table{min-width:500px}
+  .scroll{max-height:300px}
+  
+  /* AI card mobile */
+  .ai-card{padding:14px}
+  .ai-card h3{font-size:.8em}
+  .ai-content{font-size:.8em}
+  
+  /* Agent badges smaller */
+  .agent{font-size:.6em;padding:3px 8px}
+}
+
+@media(max-width:480px){
+  .header h1{font-size:1.2em}
+  .header .sub{font-size:.7em}
+  .tabs{gap:3px}
+  .tab{padding:8px 10px;font-size:.75em}
+  .metric{padding:8px}
+  .metric .value{font-size:1em}
+  .metric .label{font-size:.6em}
+  .btn{padding:8px 12px;font-size:.8em}
+  .input{padding:8px 10px;font-size:.8em}
+  .card{padding:12px}
+  .card h3{font-size:.75em}
+  td,th{padding:6px 8px;font-size:.75em}
+}
+
+/* Landscape mobile */
+@media(max-height:500px) and (orientation:landscape){
+  .header{padding:10px 0}
+  .header h1{font-size:1.2em}
+  .container{padding:8px}
+}
 </style>
 </head>
 <body>
@@ -116,7 +194,7 @@ tr:hover td{background:rgba(0,212,255,.02)}
 <div class="container">
   <div class="header">
     <h1>MiMo Web3 Command Center</h1>
-    <div class="sub">Real-time data from Alchemy RPC + DeFiLlama + CoinGecko + Merkl</div>
+    <div class="sub">Real-time data from Alchemy RPC + DeFiLlama + CoinGecko + Merkl + MiMo AI</div>
   </div>
 
   <div class="agents" id="agentsBar"></div>
@@ -139,7 +217,7 @@ tr:hover td{background:rgba(0,212,255,.02)}
     <div class="grid-4" id="walletMetrics"></div>
     <div class="card" style="margin-top:12px">
       <h3>All Wallets</h3>
-      <div class="scroll"><table><thead><tr>
+      <div class="scroll scroll-x"><table><thead><tr>
         <th>Address</th><th>ETH</th><th>BNB</th><th>Polygon</th><th>Arbitrum</th><th>Base</th><th>Total USD</th>
       </tr></thead><tbody id="walletTable"></tbody></table></div>
     </div>
@@ -150,7 +228,7 @@ tr:hover td{background:rgba(0,212,255,.02)}
     <div class="grid-4" id="gasMetrics"></div>
     <div class="card" style="margin-top:12px">
       <h3>Gas Prices (All Chains)</h3>
-      <div class="scroll"><table><thead><tr>
+      <div class="scroll scroll-x"><table><thead><tr>
         <th>Chain</th><th>Gas (Gwei)</th><th>Status</th>
       </tr></thead><tbody id="gasTable"></tbody></table></div>
     </div>
@@ -158,7 +236,7 @@ tr:hover td{background:rgba(0,212,255,.02)}
 
   <!-- YIELD PANEL -->
   <div class="panel" id="panel-yield">
-    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+    <div class="filter-bar" style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
       <button class="btn btn-primary" onclick="loadYield('top')">Top Yields</button>
       <button class="btn" onclick="loadYield('stablecoin')">Stablecoin</button>
       <button class="btn" onclick="loadYield('eth')">Ethereum</button>
@@ -173,7 +251,7 @@ tr:hover td{background:rgba(0,212,255,.02)}
     <div class="grid-3" id="yieldMetrics"></div>
     <div class="card" style="margin-top:12px">
       <h3>Yield Opportunities (DeFiLlama + Merkl)</h3>
-      <div class="scroll"><table><thead><tr>
+      <div class="scroll scroll-x"><table><thead><tr>
         <th>Source</th><th>Protocol</th><th>Chain</th><th>Asset</th><th>APY</th><th>TVL</th><th>Risk</th><th>Link</th>
       </tr></thead><tbody id="yieldTable"></tbody></table></div>
     </div>
@@ -183,7 +261,7 @@ tr:hover td{background:rgba(0,212,255,.02)}
   <div class="panel" id="panel-prices">
     <div class="card">
       <h3>Top Tokens by Market Cap</h3>
-      <div class="scroll"><table><thead><tr>
+      <div class="scroll scroll-x"><table><thead><tr>
         <th>#</th><th>Token</th><th>Price</th><th>24h</th><th>7d</th><th>Market Cap</th><th>Volume 24h</th>
       </tr></thead><tbody id="priceTable"></tbody></table></div>
     </div>
@@ -191,7 +269,7 @@ tr:hover td{background:rgba(0,212,255,.02)}
 
   <!-- ACTIVITY PANEL -->
   <div class="panel" id="panel-activity">
-    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+    <div class="filter-bar" style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
       <input class="input" id="activityAddr" placeholder="Wallet address (0x...)" style="flex:1;min-width:200px">
       <select class="input" id="activityChain" style="width:150px">
         <option value="ethereum">Ethereum</option><option value="bsc">BSC</option>
@@ -203,7 +281,7 @@ tr:hover td{background:rgba(0,212,255,.02)}
     <div class="grid-3" id="activityMetrics"></div>
     <div class="card" style="margin-top:12px">
       <h3>Recent Transactions</h3>
-      <div class="scroll"><table><thead><tr>
+      <div class="scroll scroll-x"><table><thead><tr>
         <th>Direction</th><th>From</th><th>To</th><th>Value (ETH)</th><th>Block</th><th>Hash</th>
       </tr></thead><tbody id="activityTable"></tbody></table></div>
     </div>
@@ -211,14 +289,14 @@ tr:hover td{background:rgba(0,212,255,.02)}
 
   <!-- PNL PANEL -->
   <div class="panel" id="panel-pnl">
-    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+    <div class="filter-bar" style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
       <input class="input" id="pnlAddr" placeholder="Wallet address (0x...)" style="flex:1;min-width:200px">
       <button class="btn btn-primary" onclick="loadPnL()">Analyze</button>
     </div>
     <div class="grid-3" id="pnlMetrics"></div>
     <div class="card" style="margin-top:12px">
       <h3>Portfolio Breakdown</h3>
-      <div class="scroll"><table><thead><tr>
+      <div class="scroll scroll-x"><table><thead><tr>
         <th>Chain</th><th>Token</th><th>Balance</th><th>Value (USD)</th>
       </tr></thead><tbody id="pnlTable"></tbody></table></div>
     </div>
@@ -226,7 +304,7 @@ tr:hover td{background:rgba(0,212,255,.02)}
 
   <!-- SEARCH PANEL -->
   <div class="panel" id="panel-search">
-    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+    <div class="filter-bar" style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
       <input class="input" id="searchAddr" placeholder="Enter any address (0x...)" style="flex:1;min-width:200px">
       <select class="input" id="searchChain" style="width:150px">
         <option value="ethereum">Ethereum</option><option value="bsc">BSC</option>
@@ -252,10 +330,20 @@ tr:hover td{background:rgba(0,212,255,.02)}
       <button class="btn btn-primary" onclick="doSearch()">Search</button>
     </div>
     <div class="grid-3" id="searchMetrics"></div>
+    
+    <!-- MiMo AI Analysis -->
+    <div class="ai-card" id="aiAnalysisCard" style="display:none">
+      <h3>
+        <span class="ai-icon">🤖</span>
+        MiMo AI Analysis
+      </h3>
+      <div class="ai-content" id="aiAnalysisContent"></div>
+    </div>
+    
     <!-- Token Holdings (DeBank-like) -->
     <div class="card" style="margin-top:12px">
       <h3>Token Holdings</h3>
-      <div class="scroll"><table><thead><tr>
+      <div class="scroll scroll-x"><table><thead><tr>
         <th>Token</th><th>Chain</th><th>Balance</th><th>Price</th><th>Value</th><th>24h</th>
       </tr></thead><tbody id="searchTokenTable"></tbody></table></div>
     </div>
@@ -263,13 +351,13 @@ tr:hover td{background:rgba(0,212,255,.02)}
     <div class="grid-2" style="margin-top:12px">
       <div class="card">
         <h3>Native Balances (All Chains)</h3>
-        <div class="scroll"><table><thead><tr>
+        <div class="scroll scroll-x"><table><thead><tr>
           <th>Chain</th><th>Balance</th><th>USD</th>
         </tr></thead><tbody id="searchBalTable"></tbody></table></div>
       </div>
       <div class="card">
         <h3>Recent Activity</h3>
-        <div class="scroll"><table><thead><tr>
+        <div class="scroll scroll-x"><table><thead><tr>
           <th>Dir</th><th>From</th><th>To</th><th>Value</th><th>Block</th>
         </tr></thead><tbody id="searchActTable"></tbody></table></div>
       </div>
@@ -277,7 +365,7 @@ tr:hover td{background:rgba(0,212,255,.02)}
   </div>
 
   <div style="text-align:center;padding:30px 0;color:var(--text-dim);font-size:.8em">
-    MiMo Web3 Command Center &bull; Real Data from Alchemy + DeFiLlama + CoinGecko + Merkl
+    MiMo Web3 Command Center &bull; Real Data from Alchemy + DeFiLlama + CoinGecko + Merkl + MiMo AI
   </div>
 </div>
 
@@ -305,6 +393,16 @@ function showError(msg){document.getElementById('error').textContent=msg;documen
 function fmt(n){if(n>=1e9)return'$'+(n/1e9).toFixed(2)+'B';if(n>=1e6)return'$'+(n/1e6).toFixed(2)+'M';if(n>=1e3)return'$'+(n/1e3).toFixed(1)+'K';return'$'+n.toFixed(2)}
 function fmtPct(n){return(n>=0?'+':'')+n.toFixed(2)+'%'}
 
+// Copy to clipboard
+function copyAddr(addr){
+  navigator.clipboard.writeText(addr).then(()=>{
+    const btn=event.target;
+    btn.textContent='Copied!';
+    btn.classList.add('copied');
+    setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied')},2000);
+  });
+}
+
 // === WALLETS ===
 async function loadWallets(){
   showLoading('Loading all wallets from Alchemy...');
@@ -320,7 +418,7 @@ async function loadWallets(){
       <div class="metric"><div class="label">Total Portfolio</div><div class="value">${fmt(totalAll)}</div></div>
       <div class="metric"><div class="label">Wallets</div><div class="value">${data.total_wallets}</div></div>
       <div class="metric"><div class="label">With Balance</div><div class="value">${nonZero}</div></div>
-      <div class="metric"><div class="label">ETH Price</div><div class="value">$${data.eth_price?.toLocaleString()}</div></div>
+      <div class="metric"><div class="label">ETH Price</div><div class="value">$${data.prices?.ETH?.toLocaleString()||'—'}</div></div>
     `;
     
     // Table
@@ -346,10 +444,9 @@ async function loadWallets(){
 
 // === GAS ===
 async function loadGas(){
-  showLoading('Fetching gas prices from 10 chains...');
+  showLoading('Fetching gas prices from 35 chains...');
   try{
     const resp=await fetch(API+'/api/gas',{method:'POST'});
-    const data=await(resp);
     const json=await resp.json();
     
     const mg=document.getElementById('gasMetrics');
@@ -484,7 +581,7 @@ async function loadPnL(){
     mg.innerHTML=`
       <div class="metric"><div class="label">Total Value</div><div class="value">${fmt(json.total_value_usd)}</div></div>
       <div class="metric"><div class="label">Positions</div><div class="value">${json.positions}</div></div>
-      <div class="metric"><div class="label">ETH Price</div><div class="value">$${json.eth_price?.toLocaleString()}</div></div>
+      <div class="metric"><div class="label">ETH Price</div><div class="value">$${json.prices?.ETH?.toLocaleString()||'—'}</div></div>
     `;
     
     const tb=document.getElementById('pnlTable');
@@ -511,6 +608,8 @@ async function loadAgents(){
     for(const[name,info] of Object.entries(data.agents||{})){
       bar.innerHTML+=`<div class="agent">${name} ✓</div>`;
     }
+    // Add AI agent badge
+    bar.innerHTML+=`<div class="agent" style="background:rgba(123,47,247,.08);color:var(--accent2);border-color:rgba(123,47,247,.15)">mimo-ai ✓</div>`;
   }catch(e){}
 }
 
@@ -519,13 +618,18 @@ loadAgents();
 loadWallets();
 setInterval(loadAgents,30000);
 
-// === SEARCH ===
+// === SEARCH with AI Analysis ===
 async function doSearch(){
   const addr=document.getElementById('searchAddr').value.trim();
   const chain=document.getElementById('searchChain').value;
   if(!addr){showError('Enter an address');return}
   if(!addr.startsWith('0x')||addr.length!==42){showError('Invalid address format');return}
+  
   showLoading('Searching address across all chains...');
+  
+  // Hide previous AI analysis
+  document.getElementById('aiAnalysisCard').style.display='none';
+  
   try{
     const resp=await fetch(API+'/api/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({address:addr,chain:chain})});
     const json=await resp.json();
@@ -535,7 +639,7 @@ async function doSearch(){
     const w=json.wallet||{};
     const a=json.activity||{};
     mg.innerHTML=`
-      <div class="metric"><div class="label">Address</div><div class="value" style="font-size:.9em">${addr.slice(0,8)}...${addr.slice(-6)}</div></div>
+      <div class="metric"><div class="label">Address</div><div class="value" style="font-size:.9em">${addr.slice(0,8)}...${addr.slice(-6)}</div><div class="sub"><button class="copy-btn" onclick="copyAddr('${addr}')">Copy</button></div></div>
       <div class="metric"><div class="label">Total Value</div><div class="value">${fmt(w.total_usd||0)}</div></div>
       <div class="metric"><div class="label">Transactions</div><div class="value">${a.tx_count||0}</div><div class="sub">on ${chain}</div></div>
     `;
@@ -591,7 +695,79 @@ async function doSearch(){
     }
     
     hideLoading();
+    
+    // Trigger MiMo AI Analysis
+    loadAIAnalysis(addr, json);
+    
   }catch(e){showError('Search failed: '+e.message)}
+}
+
+// === MiMo AI Analysis ===
+async function loadAIAnalysis(address, searchData){
+  const aiCard=document.getElementById('aiAnalysisCard');
+  const aiContent=document.getElementById('aiAnalysisContent');
+  
+  // Show loading state
+  aiCard.style.display='block';
+  aiContent.innerHTML='<div class="ai-loading"><div class="spinner"></div>Analyzing portfolio with MiMo AI...</div>';
+  
+  try{
+    const resp=await fetch(API+'/api/ai-analyze',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        address: address,
+        wallet: searchData.wallet || {},
+        tokens: searchData.tokens || {},
+        pnl: searchData.pnl || {}
+      })
+    });
+    const json=await resp.json();
+    
+    // Format analysis with markdown-like rendering
+    let html=formatAIAnalysis(json.analysis);
+    
+    aiContent.innerHTML=`
+      <div style="margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap">
+        <span class="badge badge-purple">Total: ${fmt(json.total_value||0)}</span>
+        <span class="badge badge-blue">${address.slice(0,8)}...${address.slice(-6)}</span>
+      </div>
+      ${html}
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:.75em;color:var(--text-dim)">
+        Powered by MiMo AI • xmtp/mimo-v2.5-pro • Analysis based on on-chain data
+      </div>
+    `;
+    
+  }catch(e){
+    aiContent.innerHTML=`<div style="color:var(--accent3)">AI analysis failed: ${e.message}</div>`;
+  }
+}
+
+function formatAIAnalysis(text){
+  if(!text) return '<div style="color:var(--text-dim)">No analysis available</div>';
+  
+  // Convert markdown-like formatting to HTML
+  let html=text
+    // Bold
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    // Italic
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    // Bullet points
+    .replace(/^[-•]\s+(.*$)/gm, '<li>$1</li>')
+    // Numbered lists
+    .replace(/^\d+\.\s+(.*$)/gm, '<li>$1</li>')
+    // Line breaks
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br>');
+  
+  // Wrap lists
+  html=html.replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>');
+  // Clean up multiple ul tags
+  html=html.replace(/<\/ul>\s*<ul>/g, '');
+  // Wrap in paragraph if needed
+  if(!html.startsWith('<')) html='<p>'+html+'</p>';
+  
+  return html;
 }
 </script>
 </body>
